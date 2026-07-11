@@ -1,0 +1,66 @@
+# =============================================================
+# render.yaml  —  Render Blueprint for AuditChain
+#
+# Two services:
+#   1. auditchain-api    — FastAPI backend  (Python web service)
+#   2. auditchain-ui     — React frontend   (Static site)
+#
+# Deploy:
+#   1. Push this repo to GitHub
+#   2. https://dashboard.render.com → New → Blueprint
+#   3. Connect the repo — Render reads this file automatically
+# =============================================================
+
+services:
+
+  # ── 1. FastAPI Backend ──────────────────────────────────────
+  - type: web
+    name: auditchain-api
+    runtime: python
+    pythonVersion: "3.11.9"
+    region: singapore          # change to oregon / frankfurt as preferred
+    plan: free                 # upgrade to starter for persistent disk
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: AUDIT_DATA_DIR
+        value: /data            # persistent disk mount (see disk section below)
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+    # Uncomment the disk block below if you upgrade to a paid plan.
+    # Free-tier instances have ephemeral storage (data resets on restart).
+    # disk:
+    #   name: audit-nodes
+    #   mountPath: /data
+    #   sizeGB: 1
+    healthCheckPath: /logs/status
+
+  # ── 2. React Static Site ────────────────────────────────────
+  - type: web
+    name: auditchain-ui
+    runtime: static
+    region: singapore
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Point the frontend build at the deployed API.
+      # Render automatically resolves the sibling service URL.
+      - key: VITE_API_URL
+        fromService:
+          name: auditchain-api
+          type: web
+          property: url            # resolves to full https://auditchain-api.onrender.com
+    routes:
+      # SPA fallback — all paths served by index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: "no-cache"
+      - path: /assets/*
+        name: Cache-Control
+        value: "public, max-age=31536000, immutable"
