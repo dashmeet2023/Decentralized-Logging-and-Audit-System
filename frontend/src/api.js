@@ -7,7 +7,10 @@
 // In dev VITE_API_URL is undefined → use '/api' so the proxy kicks in.
 // In prod VITE_API_URL is set      → call the backend URL directly (no prefix needed).
 
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+let API_URL = import.meta.env.VITE_API_URL ?? ''
+if (API_URL && !API_URL.startsWith('http')) {
+  API_URL = 'https://' + API_URL
+}
 // When VITE_API_URL is set we call `${API_URL}/logs` directly.
 // When it is not set (dev) we call `/api/logs` and Vite proxies it.
 const BASE = API_URL || '/api'

@@ -38,7 +38,6 @@ services:
   - type: web
     name: auditchain-ui
     runtime: static
-    region: singapore
     plan: free
     rootDir: frontend
     buildCommand: npm install && npm run build
@@ -50,7 +49,7 @@ services:
         fromService:
           name: auditchain-api
           type: web
-          property: url            # resolves to full https://auditchain-api.onrender.com
+          property: host          # resolves to raw hostname: auditchain-api.onrender.com
     routes:
       # SPA fallback — all paths served by index.html
       - type: rewrite
